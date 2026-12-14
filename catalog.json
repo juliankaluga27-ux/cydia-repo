@@ -28,6 +28,21 @@
           "keep_releases": 2
         }
       ]
+    },
+    {
+      "repo": "juliankaluga27-ux/cydia-repo",
+      "allow_prerelease": true,
+      "packages": [
+        {
+          "asset": "Straznik-*-Legacy-ARMv7.deb",
+          "channel": "rootful",
+          "architecture": "iphoneos-arm",
+          "cpu": "armv7",
+          "min_ios": "9.0",
+          "icon": "assets/StraznikIcon.png",
+          "keep_releases": 2
+        }
+      ]
     }
   ]
 }

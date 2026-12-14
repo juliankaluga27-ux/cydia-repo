@@ -17,6 +17,10 @@ Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii, o
 
 Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii lub odśwież istniejące źródło. Wyszukaj `Skok`. Pakiet Skok 3.0 beta zawiera lekcje i nagrania offline. Wymaga urządzenia ARMv7 z iOS 9 lub nowszym i środowiskiem rootful. Plik DEB jest również dostępny w [wydaniach Skoku](https://github.com/juliankaluga27-ux/Skok/releases).
 
+## Strażnik – kontrola rodzicielska na starszym iPadzie
+
+Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii i wyszukaj `Strażnik`. Tweak blokuje aplikacje kodem z trzema poziomami uprawnień (admin ma wszystkie), pilnuje limitów czasu i godzin oraz pozwala dodawać czas w granicach ustalonych przez admina. Po instalacji otwórz Ustawienia → Strażnik i ustaw kod admina. Wymaga ARMv7, iOS 9 i jailbreaku rootful. Kod źródłowy jest w [tweaks/Straznik](tweaks/Straznik), a plik DEB w [wydaniach tego repozytorium](https://github.com/juliankaluga27-ux/cydia-repo/releases).
+
 ## Dodawanie pakietu
 
 W repozytorium projektu opublikuj GitHub Release z plikiem DEB. Do katalogu dodaj regułę wskazującą repozytorium, plik, kanał, architekturę, minimalne wymagania i opcjonalną ikonę.
