@@ -1,2 +1,52 @@
-# cydia-repo
-Repozytorium pakietów DEB dla starszych i nowszych urządzeń iOS.
+# Cydia Repo
+
+Repozytorium DEB dla własnych projektów udostępniane przez GitHub Pages.
+
+| Kanał | Adres względny | Zgodne środowisko |
+| --- | --- | --- |
+| Rootful | `/rootful/` | Cydia i inne klienty APT w środowisku rootful. Pakiety mają architekturę APT `iphoneos-arm`. Wymaganą architekturę CPU i wersję iOS wskazuje karta pakietu. |
+| Rootless | `/rootless/` | Sileo i Zebra w środowisku rootless. Pakiety mają architekturę APT `iphoneos-arm64` oraz pliki pod `/var/jb`. |
+
+Skopiuj pełny adres kanału ze strony i dodaj go w menedżerze pakietów. Pakiet ARMv7 przeznaczony dla iOS 9 pojawi się w sekcji rootful. Wybieraj pakiety zgodne z urządzeniem i zainstalowanym systemem. Obsługa HTTPS zależy od systemu, certyfikatów i wersji klienta. Instalacja na fizycznych urządzeniach wymaga osobnego sprawdzenia.
+
+## Dodawanie pakietu
+
+W repozytorium projektu opublikuj GitHub Release z plikiem DEB. Do katalogu dodaj regułę wskazującą repozytorium, plik, kanał, architekturę, minimalne wymagania i opcjonalną ikonę.
+
+```json
+{
+  "repositories": [
+    {
+      "repo": "OWNER/orbita-arcade",
+      "allow_prerelease": true,
+      "packages": [
+        {
+          "asset": "Orbita-*-Legacy-ARMv7.deb",
+          "channel": "rootful",
+          "architecture": "iphoneos-arm",
+          "cpu": "armv7",
+          "min_ios": "9.0",
+          "icon": "assets/CydiaIcon.png"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Domyślnie generator zachowuje trzy ostatnie stabilne publiczne wydania zawierające pakiet DEB. `keep_releases` zmienia tę liczbę, a `allow_prerelease` uwzględnia również wydania beta. Opcjonalne `tags` wskazuje konkretne wydania. `sha256` przypina sumę kontrolną pliku. `max_ios` dokumentuje górną granicę zgodności. Nazwę, identyfikator, opis, zależności instalatora i wersję generator odczytuje z metadanych DEB.
+
+## Publikacja
+
+W ustawieniach GitHub Pages wybierz GitHub Actions. Workflow przeprowadza testy i generuje kanały `Packages`, `Packages.gz`, `Packages.bz2` oraz `Release` z sumami kontrolnymi. Uruchamia się po zmianie głównej gałęzi, co pół godziny oraz na żądanie. Opcjonalne zdarzenie `repository_dispatch` typu `package-released` pozwala projektom uruchomić aktualizację natychmiast. Do działania harmonogramu wystarcza token udostępniany przez Actions dla tego repozytorium. Do wywołania w innym repozytorium potrzebne jest uprawnione poświadczenie przechowywane jako sekret GitHub.
+
+Publikacja używa oryginalnych plików DEB z zatwierdzonych publicznych wydań. Indeksy zawierają MD5, SHA1, SHA256 i SHA512. Pliki Release nie mają podpisu OpenPGP, więc klient wymagający podpisanych źródeł może odrzucić repozytorium. Starsze APT może wymagać zgodnego formatu pliku DEB, np. gzip użytego w pakiecie legacy.
+
+## Testy lokalne
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_*.py'
+python3 scripts/build.py --base-url https://OWNER.github.io/cydia-repo
+```
+
+Do symulacji bez dostępu do GitHuba użyj argumentu `--local OWNER/REPO=KATALOG`. Testy sprawdzają rozpoznanie kanału, rozpakowanie indeksów, sumy kontrolne, powtarzalność generacji i odrzucenie pliku z błędną strukturą rootless.

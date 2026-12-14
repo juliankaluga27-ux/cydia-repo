@@ -1,0 +1,18 @@
+{
+  "repositories": [
+    {
+      "repo": "juliankaluga27-ux/Orbita-Arcade",
+      "allow_prerelease": true,
+      "packages": [
+        {
+          "asset": "Orbita-*-Legacy-ARMv7.deb",
+          "channel": "rootful",
+          "architecture": "iphoneos-arm",
+          "cpu": "armv7",
+          "min_ios": "9.0",
+          "icon": "assets/CydiaIcon.png"
+        }
+      ]
+    }
+  ]
+}

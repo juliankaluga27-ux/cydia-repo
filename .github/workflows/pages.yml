@@ -1,0 +1,51 @@
+name: Publikuj źródła APT
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [package-released]
+  schedule:
+    - cron: '17,47 * * * *'
+
+concurrency:
+  group: cydia-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sprawdź generator
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Utwórz indeksy i stronę
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        run: python3 scripts/build.py --base-url "$PAGES_URL"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
