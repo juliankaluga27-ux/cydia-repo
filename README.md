@@ -9,6 +9,10 @@ Repozytorium DEB dla własnych projektów udostępniane przez GitHub Pages.
 
 Skopiuj pełny adres kanału ze strony i dodaj go w menedżerze pakietów. Pakiet ARMv7 przeznaczony dla iOS 9 pojawi się w sekcji rootful. Wybieraj pakiety zgodne z urządzeniem i zainstalowanym systemem. Obsługa HTTPS zależy od systemu, certyfikatów i wersji klienta. Instalacja na fizycznych urządzeniach wymaga osobnego sprawdzenia.
 
+## Orbita Arcade na starszym iPadzie
+
+Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii, odśwież źródła i wyszukaj `Orbita Arcade`. Pakiet wymaga systemu iOS 9.0 lub nowszego na urządzeniu ARMv7 z jailbreakiem rootful. Jeżeli odświeżanie zwraca błąd, sprawdź komunikat Cydii i datę na iPadzie. Aktualizację można również pobrać w formacie DEB z [wydań Orbity na GitHubie](https://github.com/juliankaluga27-ux/Orbita-Arcade/releases).
+
 ## Dodawanie pakietu
 
 W repozytorium projektu opublikuj GitHub Release z plikiem DEB. Do katalogu dodaj regułę wskazującą repozytorium, plik, kanał, architekturę, minimalne wymagania i opcjonalną ikonę.
