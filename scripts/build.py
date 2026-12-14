@@ -150,6 +150,8 @@ class GitHub:
             raise
         if not result or any(r.get("draft") or r.get("prerelease") and not key[2] for r in result):
             raise ValueError(f"{repo}: brak zatwierdzonego wydania.")
+        if not key[1]:
+            result.sort(key=lambda release: release.get("published_at") or "", reverse=True)
         self.cache[key] = result
         return result
 
