@@ -11,7 +11,7 @@
           "cpu": "armv7",
           "min_ios": "9.0",
           "icon": "assets/CydiaIcon.png",
-          "keep_releases": 1
+          "keep_releases": 2
         }
       ]
     }
