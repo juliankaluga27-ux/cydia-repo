@@ -44,5 +44,28 @@
         }
       ]
     }
-  ]
+  ],
+  "altstore": {
+    "name": "Juliankaluga27 – aplikacje",
+    "identifier": "pl.juliankaluga.altsource",
+    "subtitle": "Aplikacje do instalacji przez AltStore, KSign, Feather i SideStore",
+    "description": "Źródło aplikacji juliankaluga27-ux. Na razie: Strażnik Panel – zdalny panel kontroli rodzicielskiej Strażnik.",
+    "icon": "assets/StraznikIcon.png",
+    "tintColor": "3B82F6",
+    "apps": [
+      {
+        "repo": "juliankaluga27-ux/Straznik",
+        "asset": "StraznikPanel-*.ipa",
+        "name": "Strażnik Panel",
+        "bundleIdentifier": "pl.juliankaluga.straznikpanel",
+        "developerName": "juliankaluga27-ux i Claude",
+        "subtitle": "Panel admina i opiekuna Strażnika",
+        "localizedDescription": "Zdalny panel Strażnika na telefonie: logowanie admina lub opiekuna, szybkie zmiany poziomów i czasu, prośby od opiekunów i dzieci. Adres serwera zmienisz na ekranie błędu albo przytrzymując ekran trzema palcami.",
+        "icon": "assets/StraznikIcon.png",
+        "tintColor": "3B82F6",
+        "minOSVersion": "14.0",
+        "keep_releases": 2
+      }
+    ]
+  }
 }

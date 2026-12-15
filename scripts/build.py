@@ -282,6 +282,102 @@ h1,h2,p{{margin:.4em 0}}ul{{list-style:none;padding:0}}li{{margin:1rem 0}}li spa
 {sections}</main></body></html>"""
 
 
+IPA_RE = re.compile(r"(?P<stem>[A-Za-z0-9_-]+)-(?P<version>\d+(?:[.]\d+){1,2})[.]ipa")
+BUNDLE_RE = re.compile(r"[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+")
+
+
+def copy_asset_file(path, output, base_url):
+    icon = PurePosixPath(path)
+    if icon.is_absolute() or ".." in icon.parts or not icon.parts or icon.parts[0] != "assets":
+        raise ValueError("Ikona musi leżeć w katalogu assets/.")
+    target = output / icon
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(icon, target)
+    return f"{base_url}/{quote(str(icon), safe='/')}"
+
+
+def write_altstore(config, github, output, base_url, local_roots):
+    """Źródło AltStore (czytają je też KSign, Feather, SideStore i ESign): altstore.json."""
+    spec = config.get("altstore")
+    if not spec:
+        return 0
+    apps = []
+    for app in spec.get("apps", []):
+        repo = app.get("repo", "")
+        if not REPO_RE.fullmatch(repo):
+            raise ValueError("Aplikacja AltStore musi wskazywać repozytorium GitHub właściciel/nazwa.")
+        if not BUNDLE_RE.fullmatch(app.get("bundleIdentifier", "")):
+            raise ValueError(f"{repo}: niepoprawny bundleIdentifier.")
+        if repo in local_roots:
+            releases = [{"published_at": None, "assets": [
+                {"name": p.name, "size": p.stat().st_size, "browser_download_url": f"https://github.com/{repo}/releases/download/local/{p.name}"}
+                for p in sorted(local_roots[repo].glob("*.ipa"))]}]
+        else:
+            releases = github.releases({"repo": repo, "allow_prerelease": True})
+        versions = []
+        for release in releases:
+            for asset in release["assets"]:
+                m = IPA_RE.fullmatch(asset["name"])
+                if not m or not fnmatchcase(asset["name"], app["asset"]):
+                    continue
+                url = asset["browser_download_url"]
+                parts = urlsplit(url)
+                if parts.scheme != "https" or parts.netloc != "github.com" or not parts.path.lower().startswith(f"/{repo.lower()}/releases/download/"):
+                    raise ValueError(f"Niedozwolony adres pliku wydania: {url}")
+                stamp = release.get("published_at")
+                date = stamp[:10] if stamp else datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                versions.append({
+                    "version": m["version"],
+                    "buildVersion": m["version"].replace(".", ""),
+                    "date": date,
+                    "localizedDescription": release.get("body") or f"Wersja {m['version']}",
+                    "downloadURL": url,
+                    "size": asset["size"],
+                    "minOSVersion": app.get("minOSVersion", "14.0"),
+                })
+        versions.sort(key=lambda v: [int(x) for x in v["version"].split(".")], reverse=True)
+        versions = versions[: app.get("keep_releases", 3)]
+        if not versions:
+            # Nie psuj źródła Cydii, gdy aplikacja nie ma jeszcze wydania z plikiem IPA.
+            print(f"Uwaga: {repo}: brak pliku zgodnego z {app['asset']} – pomijam w altstore.json.")
+            continue
+        entry = {
+            "name": app["name"],
+            "bundleIdentifier": app["bundleIdentifier"],
+            "developerName": app.get("developerName", ""),
+            "subtitle": app.get("subtitle", ""),
+            "localizedDescription": app.get("localizedDescription", ""),
+            "tintColor": app.get("tintColor", "3B82F6"),
+            "category": app.get("category", "utilities"),
+            "versions": versions,
+            # starsze klienty (AltStore 1.x, ESign) czytają te pola:
+            "version": versions[0]["version"],
+            "versionDate": versions[0]["date"],
+            "versionDescription": versions[0]["localizedDescription"],
+            "downloadURL": versions[0]["downloadURL"],
+            "size": versions[0]["size"],
+            "appPermissions": {"entitlements": [], "privacy": {}},
+            "screenshots": [],
+        }
+        if app.get("icon"):
+            entry["iconURL"] = copy_asset_file(app["icon"], output, base_url)
+        apps.append(entry)
+    source = {
+        "name": spec.get("name", "Źródło aplikacji"),
+        "identifier": spec.get("identifier", "pl.juliankaluga.source"),
+        "subtitle": spec.get("subtitle", ""),
+        "description": spec.get("description", ""),
+        "website": spec.get("website", base_url + "/"),
+        "tintColor": spec.get("tintColor", "3B82F6"),
+        "apps": apps,
+        "news": [],
+    }
+    if spec.get("icon"):
+        source["iconURL"] = copy_asset_file(spec["icon"], output, base_url)
+    (output / "altstore.json").write_text(json.dumps(source, ensure_ascii=False, indent=2), encoding="utf-8")
+    return len(apps)
+
+
 def populate(config, base_url, output, local_roots):
     rows = {channel: [] for channel in CHANNELS}
     picked = {}
@@ -337,7 +433,13 @@ def populate(config, base_url, output, local_roots):
         write_apt(output, channel, rows[channel], timestamp)
     (output / ".nojekyll").touch()
     site(output, base_url, rows)
-    print(", ".join(f"{channel}: {len(rows[channel])}" for channel in CHANNELS))
+    ipa_count = write_altstore(config, github, output, base_url, local_roots)
+    if ipa_count:
+        index = output / "index.html"
+        section = (f'<section><h2>Aplikacje (AltStore, KSign, Feather, SideStore)</h2><p>Dodaj to źródło w aplikacji:</p>'
+                   f'<a class="source" href="{escape(base_url)}/altstore.json">{escape(base_url)}/altstore.json</a></section>')
+        index.write_text(index.read_text(encoding="utf-8").replace("</main>", section + "</main>", 1), encoding="utf-8")
+    print(", ".join(f"{channel}: {len(rows[channel])}" for channel in CHANNELS) + f", altstore: {ipa_count}")
 
 
 def main():
