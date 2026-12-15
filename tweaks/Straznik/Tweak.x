@@ -2,10 +2,13 @@
 // Blokada aplikacji kodem z 3 poziomami, limity czasu, godziny, przedłużanie czasu w granicach ustalonych przez admina.
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
+#import <Security/Security.h>
 #import "SZShared.h"
+#import "SZAnchors.h"
 
 @interface SBApplication : NSObject
 - (NSString *)bundleIdentifier;
+- (NSArray *)tags;
 - (NSString *)displayName;
 @end
 
@@ -27,6 +30,7 @@
 
 @interface SBApplicationController : NSObject
 + (id)sharedInstance;
+- (NSArray *)allApplications;
 - (SBApplication *)applicationWithBundleIdentifier:(NSString *)bid;
 @end
 
@@ -644,6 +648,138 @@ static void SZPresent(void (^configure)(SZPadController *pad)) {
     [gWindow makeKeyAndVisible];
 }
 
+#pragma mark - Synchronizacja ze zdalnym panelem
+
+static NSURLSession *gURLSession;
+static BOOL gSyncing;
+static CFAbsoluteTime gLastSync;
+static NSArray *gAppsCache;
+static CFAbsoluteTime gAppsCacheTime;
+
+@interface SZSyncDelegate : NSObject <NSURLSessionDelegate>
+@end
+
+@implementation SZSyncDelegate
+
+static BOOL SZTrustOK(SecTrustRef trust) {
+    SecTrustResultType res = kSecTrustResultInvalid;
+    if (SecTrustEvaluate(trust, &res) != errSecSuccess) return NO;
+    return res == kSecTrustResultProceed || res == kSecTrustResultUnspecified;
+}
+
+- (void)URLSession:(NSURLSession *)session didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
+ completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))done {
+    if (![challenge.protectionSpace.authenticationMethod isEqualToString:@"NSURLAuthenticationMethodServerTrust"]) {
+        done(NSURLSessionAuthChallengePerformDefaultHandling, nil);
+        return;
+    }
+    SecTrustRef trust = challenge.protectionSpace.serverTrust;
+    if (!SZTrustOK(trust)) {
+        // iOS 9 nie zna nowych certyfikatów głównych Let's Encrypt – dodajemy je obok systemowych.
+        NSMutableArray *anchors = [NSMutableArray array];
+        for (NSData *der in SZAnchorData()) {
+            SecCertificateRef c = SecCertificateCreateWithData(NULL, (__bridge CFDataRef)der);
+            if (c) { [anchors addObject:(__bridge_transfer id)c]; }
+        }
+        SecTrustSetAnchorCertificates(trust, (__bridge CFArrayRef)anchors);
+        SecTrustSetAnchorCertificatesOnly(trust, false);
+        if (!SZTrustOK(trust)) { done(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil); return; }
+    }
+    done(NSURLSessionAuthChallengeUseCredential, [NSClassFromString(@"NSURLCredential") credentialForTrust:trust]);
+}
+
+@end
+
+static NSArray *SZInstalledApps(void) {
+    double now = CFAbsoluteTimeGetCurrent();
+    if (gAppsCache && now - gAppsCacheTime < 1800) return gAppsCache;
+    id ctl = [%c(SBApplicationController) sharedInstance];
+    NSArray *all = [ctl respondsToSelector:@selector(allApplications)] ? [ctl allApplications] : nil;
+    NSMutableArray *out = [NSMutableArray array];
+    for (SBApplication *app in all) {
+        NSString *bid = [app bundleIdentifier];
+        if (!bid.length) continue;
+        if ([app respondsToSelector:@selector(tags)] && [[app tags] containsObject:@"hidden"]) continue;
+        NSString *name = [app respondsToSelector:@selector(displayName)] ? [app displayName] : nil;
+        [out addObject:@{ @"bid": bid, @"name": name.length ? name : bid }];
+    }
+    gAppsCache = out;
+    gAppsCacheTime = now;
+    return out;
+}
+
+static void SZWriteStatus(NSString *error) {
+    NSMutableDictionary *st = [[NSDictionary dictionaryWithContentsOfFile:SZ_REMOTE_STATUS_PATH] mutableCopy] ?: [NSMutableDictionary dictionary];
+    st[@"attempt"] = [NSDate date];
+    if (error) st[@"error"] = error;
+    else { [st removeObjectForKey:@"error"]; st[@"ok"] = [NSDate date]; }
+    [st writeToFile:SZ_REMOTE_STATUS_PATH atomically:YES];
+}
+
+static void SZSync(void) {
+    if (gSyncing) return;
+    NSDictionary *remote = [NSDictionary dictionaryWithContentsOfFile:SZ_REMOTE_PATH];
+    if (!SZBool(remote[@"enabled"], NO)) return;
+    NSString *device = remote[@"device"], *token = remote[@"token"];
+    if (![device isKindOfClass:[NSString class]] || ![token isKindOfClass:[NSString class]] || device.length != 8 || token.length != 64) return;
+    NSString *server = [remote[@"server"] isKindOfClass:[NSString class]] && [remote[@"server"] length] ? remote[@"server"] : SZ_DEFAULT_SERVER;
+    while ([server hasSuffix:@"/"]) server = [server substringToIndex:server.length - 1];
+    NSURL *url = [NSURL URLWithString:[server stringByAppendingString:@"/api.php"]];
+    if (!url || ![url.scheme isEqualToString:@"https"]) { SZWriteStatus(@"Adres serwera musi zaczynać się od https://"); return; }
+
+    NSMutableDictionary *body = [NSMutableDictionary dictionary];
+    body[@"action"] = @"sync";
+    body[@"device"] = device;
+    body[@"token"] = token;
+    body[@"version"] = SZ_VERSION;
+    NSInteger rev = SZInt(gConfig[@"rev"], 0);
+    body[@"rev"] = @(rev);
+    NSString *admin = gConfig[@"pins"][@"3"];
+    if ([admin isKindOfClass:[NSString class]] && admin.length) body[@"config"] = gConfig;
+    if (gUsage) body[@"usage"] = [gUsage copy];
+    body[@"apps"] = SZInstalledApps();
+    NSData *json = [NSJSONSerialization isValidJSONObject:body] ? [NSJSONSerialization dataWithJSONObject:body options:0 error:NULL] : nil;
+    if (!json) { SZWriteStatus(@"Nie udało się przygotować danych."); return; }
+
+    if (!gURLSession) {
+        // Klasy sieciowe przez NSClassFromString: na iOS 9 leżą w CFNetwork, a SDK 10.3 przypisuje je do Foundation.
+        NSURLSessionConfiguration *c = [NSClassFromString(@"NSURLSessionConfiguration") ephemeralSessionConfiguration];
+        c.timeoutIntervalForRequest = 20;
+        c.timeoutIntervalForResource = 40;
+        c.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
+        gURLSession = [NSClassFromString(@"NSURLSession") sessionWithConfiguration:c delegate:[SZSyncDelegate new] delegateQueue:nil];
+    }
+    NSMutableURLRequest *req = [NSClassFromString(@"NSMutableURLRequest") requestWithURL:url];
+    req.HTTPMethod = @"POST";
+    req.HTTPBody = json;
+    [req setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+    [req setValue:[@"Straznik/" stringByAppendingString:SZ_VERSION] forHTTPHeaderField:@"User-Agent"];
+
+    gSyncing = YES;
+    gLastSync = CFAbsoluteTimeGetCurrent();
+    [[gURLSession dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *resp, NSError *err) {
+        NSDictionary *r = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            gSyncing = NO;
+            if (err || ![r isKindOfClass:[NSDictionary class]]) {
+                SZWriteStatus(err ? err.localizedDescription : [NSString stringWithFormat:@"Serwer odpowiedział kodem %ld.", (long)[(NSHTTPURLResponse *)resp statusCode]]);
+                return;
+            }
+            if (!SZBool(r[@"ok"], NO)) {
+                SZWriteStatus([r[@"error"] isKindOfClass:[NSString class]] ? r[@"error"] : @"Błąd serwera.");
+                return;
+            }
+            NSDictionary *cfg = SZNormalize(r[@"config"]);
+            if ([cfg isKindOfClass:[NSDictionary class]] && [cfg[@"pins"][@"3"] length] > 0) {
+                NSMutableDictionary *m = [cfg mutableCopy];
+                m[@"rev"] = @(SZInt(r[@"rev"], SZInt(cfg[@"rev"], 0)));
+                if ([m writeToFile:SZ_CONFIG_PATH atomically:YES]) gConfig = m;
+            }
+            SZWriteStatus(nil);
+        });
+    }] resume];
+}
+
 #pragma mark - Zegar
 
 static void SZTick(void) {
@@ -653,6 +789,7 @@ static void SZTick(void) {
     if (dt < 0 || dt > 3) dt = 0;
 
     SZEnsureDay();
+    if (now - gLastSync > 60) SZSync();
     if (!SZEnabled()) { SZHideOverlay(); return; }
 
     id lsm = [%c(SBLockScreenManager) sharedInstance];
@@ -707,7 +844,10 @@ static void SZTick(void) {
 }
 
 static void SZReload(CFNotificationCenterRef c, void *o, CFStringRef n, const void *obj, NSDictionary *info) {
-    dispatch_async(dispatch_get_main_queue(), ^{ SZLoadConfig(); });
+    dispatch_async(dispatch_get_main_queue(), ^{
+        SZLoadConfig();
+        gLastSync = CFAbsoluteTimeGetCurrent() - 57; // wyślij zmianę z Ustawień za ok. 3 s
+    });
 }
 
 #pragma mark - Hooki

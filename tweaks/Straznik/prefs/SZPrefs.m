@@ -3,6 +3,7 @@
 #import <Preferences/PSListController.h>
 #import <Preferences/PSSpecifier.h>
 #import <objc/runtime.h>
+#import <Security/Security.h>
 #import "../SZShared.h"
 
 @interface NSObject (SZLaunchServices)
@@ -29,20 +30,60 @@ static BOOL gAuthed;
 
 #pragma mark - Zapis konfiguracji
 
+static NSDate *gCfgDate;
+
+static NSDate *SZCfgFileDate(void) {
+    return [[NSFileManager defaultManager] attributesOfItemAtPath:SZ_CONFIG_PATH error:NULL][NSFileModificationDate];
+}
+
+// Wczytuje ustawienia ponownie, gdy plik zmienił się na dysku (np. po synchronizacji z panelem w sieci).
 static NSMutableDictionary *SZCfg(void) {
-    if (!gCfg) {
-        NSData *data = [NSData dataWithContentsOfFile:SZ_CONFIG_PATH];
-        id obj = data ? [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListMutableContainersAndLeaves format:NULL error:NULL] : nil;
-        gCfg = [obj isKindOfClass:[NSMutableDictionary class]] ? obj : [NSMutableDictionary dictionary];
-    }
+    NSDate *fileDate = SZCfgFileDate();
+    if (gCfg && (fileDate == gCfgDate || [fileDate isEqualToDate:gCfgDate])) return gCfg;
+    NSData *data = [NSData dataWithContentsOfFile:SZ_CONFIG_PATH];
+    id obj = data ? [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListMutableContainersAndLeaves format:NULL error:NULL] : nil;
+    gCfg = [obj isKindOfClass:[NSMutableDictionary class]] ? obj : [NSMutableDictionary dictionary];
+    gCfgDate = fileDate;
     return gCfg;
 }
 
 static void SZCfgReload(void) { gCfg = nil; SZCfg(); }
 
 static void SZCfgSave(void) {
-    [SZCfg() writeToFile:SZ_CONFIG_PATH atomically:YES];
+    NSMutableDictionary *c = SZCfg();
+    c[@"rev"] = @(SZInt(c[@"rev"], 0) + 1); // nowsza wersja wygrywa przy synchronizacji z panelem
+    [c writeToFile:SZ_CONFIG_PATH atomically:YES];
+    gCfgDate = SZCfgFileDate();
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFSTR(SZ_NOTIFY), NULL, NULL, YES);
+}
+
+#pragma mark - Zdalny panel (plik z kodem urządzenia)
+
+static NSMutableDictionary *SZRemote(void) {
+    NSMutableDictionary *r = [[NSDictionary dictionaryWithContentsOfFile:SZ_REMOTE_PATH] mutableCopy];
+    return r ?: [NSMutableDictionary dictionary];
+}
+
+static void SZRemoteSave(NSDictionary *r) {
+    [r writeToFile:SZ_REMOTE_PATH atomically:YES];
+    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFSTR(SZ_NOTIFY), NULL, NULL, YES);
+}
+
+static NSString *SZRandomString(NSString *alphabet, NSUInteger length) {
+    uint8_t bytes[64];
+    if (SecRandomCopyBytes(kSecRandomDefault, length, bytes) != 0) arc4random_buf(bytes, length);
+    NSMutableString *s = [NSMutableString stringWithCapacity:length];
+    // Alfabety mają 16 lub 32 znaki, więc maska bitowa daje równy rozkład (i nie wymaga dzielenia na ARMv7).
+    NSUInteger mask = alphabet.length - 1;
+    for (NSUInteger i = 0; i < length; i++)
+        [s appendString:[alphabet substringWithRange:NSMakeRange(bytes[i] & mask, 1)]];
+    return s;
+}
+
+// Nowy kod urządzenia (8 znaków, bez mylących I, O, 0, 1) i tajny token iPada.
+static void SZRemoteNewIdentity(NSMutableDictionary *r) {
+    r[@"device"] = SZRandomString(@"ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 8);
+    r[@"token"] = SZRandomString(@"0123456789abcdef", 64);
 }
 
 static NSMutableDictionary *SZDictAt(NSArray *path, BOOL create) {
@@ -561,6 +602,33 @@ static NSString *SZRuleSummary(NSString *bid) {
         [a addObject:[self link:@"Reguły aplikacji" to:[SZAppsController class] props:@{}]];
         [a addObject:[self link:@"Dzisiaj: użycie i dodawanie czasu" to:[SZUsageController class] props:@{}]];
 
+        NSDictionary *remote = SZRemote();
+        NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:SZ_REMOTE_STATUS_PATH];
+        NSString *server = [remote[@"server"] length] ? remote[@"server"] : SZ_DEFAULT_SERVER;
+        NSMutableString *foot = [NSMutableString stringWithFormat:@"Otwórz %@ w przeglądarce i zaloguj się kodem urządzenia oraz kodem admina. Zmiany z panelu trafiają na iPada w ciągu minuty.", server];
+        if (SZBool(remote[@"enabled"], NO)) {
+            NSDateFormatter *df = [NSDateFormatter new];
+            df.dateStyle = NSDateFormatterShortStyle; df.timeStyle = NSDateFormatterShortStyle;
+            if ([st[@"error"] isKindOfClass:[NSString class]]) [foot appendFormat:@"\n\nOstatni błąd: %@", st[@"error"]];
+            if ([st[@"ok"] isKindOfClass:[NSDate class]]) [foot appendFormat:@"\n\nOstatnia synchronizacja: %@", [df stringFromDate:st[@"ok"]]];
+            else if (!st[@"error"]) [foot appendString:@"\n\nPierwsza synchronizacja w ciągu minuty."];
+        }
+        [a addObject:[self group:@"Zdalny panel" footer:foot]];
+        PSSpecifier *rs = [PSSpecifier preferenceSpecifierNamed:@"Zdalny panel" target:self set:@selector(remoteSet:specifier:) get:@selector(remoteGet:) detail:nil cell:PSSwitchCell edit:nil];
+        [rs setProperty:@"enabled" forKey:@"szRemoteKey"];
+        [a addObject:rs];
+        if (SZBool(remote[@"enabled"], NO)) {
+            PSSpecifier *code = [PSSpecifier preferenceSpecifierNamed:@"Kod urządzenia" target:self set:nil get:@selector(remoteCode:) detail:nil cell:PSTitleValueCell edit:nil];
+            [a addObject:code];
+            PSSpecifier *srv = [PSSpecifier preferenceSpecifierNamed:@"Serwer" target:self set:@selector(remoteSet:specifier:) get:@selector(remoteGet:) detail:nil cell:PSEditTextCell edit:nil];
+            [srv setProperty:@"server" forKey:@"szRemoteKey"];
+            [srv setProperty:SZ_DEFAULT_SERVER forKey:@"placeholder"];
+            [srv setProperty:@YES forKey:@"isURL"];
+            [srv setProperty:@YES forKey:@"noAutoCorrect"];
+            [a addObject:srv];
+            [a addObject:[self button:@"Nowy kod urządzenia" action:@selector(remoteNewCode) props:@{}]];
+        }
+
         [a addObject:[self group:nil footer:@"Gdy zapomnisz kodu admina: uruchom iPada w trybie bezpiecznym Substrate (tweaki wyłączone) i odinstaluj Strażnika w Cydii albo usuń plik /var/mobile/Library/Preferences/pl.juliankaluga.straznik.plist."]];
         [a addObject:[self button:@"Zablokuj panel" action:@selector(lockPanel) props:@{}]];
         _specifiers = a;
@@ -572,6 +640,42 @@ static NSString *SZRuleSummary(NSString *bid) {
     [super viewWillAppear:animated];
     SZCfgReload();
     [self reloadSpecifiers];
+}
+
+- (id)remoteGet:(PSSpecifier *)s {
+    NSString *key = [s propertyForKey:@"szRemoteKey"];
+    id v = SZRemote()[key];
+    if ([key isEqualToString:@"enabled"]) return @(SZBool(v, NO));
+    return v;
+}
+
+- (void)remoteSet:(id)value specifier:(PSSpecifier *)s {
+    NSString *key = [s propertyForKey:@"szRemoteKey"];
+    NSMutableDictionary *r = SZRemote();
+    if ([value isKindOfClass:[NSString class]]) value = [(NSString *)value stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (value == nil || ([value isKindOfClass:[NSString class]] && [value length] == 0)) [r removeObjectForKey:key];
+    else r[key] = value;
+    if ([key isEqualToString:@"enabled"] && SZBool(value, NO) && [r[@"device"] length] != 8) SZRemoteNewIdentity(r);
+    SZRemoteSave(r);
+    if ([key isEqualToString:@"enabled"]) [self reloadSpecifiers];
+}
+
+- (id)remoteCode:(PSSpecifier *)s {
+    return SZFormatDeviceCode(SZRemote()[@"device"]);
+}
+
+- (void)remoteNewCode {
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Nowy kod urządzenia?"
+        message:@"Stary kod przestanie działać w panelu w sieci. Ustawienia na iPadzie zostaną bez zmian." preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:@"Anuluj" style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Zmień kod" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+        NSMutableDictionary *r = SZRemote();
+        SZRemoteNewIdentity(r);
+        SZRemoteSave(r);
+        [[NSFileManager defaultManager] removeItemAtPath:SZ_REMOTE_STATUS_PATH error:NULL];
+        [self reloadSpecifiers];
+    }]];
+    [self presentViewController:a animated:YES completion:nil];
 }
 
 - (void)viewDidAppear:(BOOL)animated {

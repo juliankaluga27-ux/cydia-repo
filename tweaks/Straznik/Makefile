@@ -7,7 +7,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = Straznik
 Straznik_FILES = Tweak.x
 Straznik_CFLAGS = -fobjc-arc -Wno-deprecated-declarations
-Straznik_FRAMEWORKS = UIKit QuartzCore
+Straznik_FRAMEWORKS = UIKit QuartzCore Security
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 

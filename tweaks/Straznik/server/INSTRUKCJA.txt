@@ -1,0 +1,17 @@
+STRAŻNIK – ZDALNY PANEL (multiplicatingkid.pl/guarder)
+
+1. W panelu hostingu utwórz bazę MySQL i użytkownika bazy z pełnymi uprawnieniami.
+   Zapisz: nazwę bazy, nazwę użytkownika, hasło i host (zwykle "localhost").
+2. Skopiuj plik config.example.php jako config.php i wpisz w nim te dane.
+3. Wgraj przez FTP lub menedżer plików do katalogu /guarder na serwerze:
+   index.html, api.php, lib.php, config.php, .htaccess
+   (plik .htaccess jest ukryty – włącz pokazywanie ukrytych plików).
+4. Otwórz https://multiplicatingkid.pl/guarder i załóż konto (e-mail i hasło).
+   Tabele w bazie utworzą się same.
+5. Bezpieczeństwo: po założeniu konta otwórz config.php
+   i zmień 'allow_registration' => true na false.
+6. Na iPadzie zainstaluj Strażnika 1.1.0. Potem otwórz Ustawienia → Strażnik
+   i włącz „Zdalny panel”. Odczytaj kod urządzenia (np. ABCD-2345).
+7. W panelu: Moje iPady → Dodaj iPada → wpisz kod urządzenia i kod admina z iPada.
+
+Wymagania: PHP 7.0 lub nowszy z PDO MySQL (standard na hostingach), HTTPS.

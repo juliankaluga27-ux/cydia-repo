@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Strażnik – panel admina</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%2326785a%22/%3E%3Cpath d=%22M16 5l9 3v8c0 6-4 10-9 12-5-2-9-6-9-12V8z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#f3f5f4; --card:#fff; --ink:#1d2421; --muted:#66706b; --line:#dde3e0; --acc:#26785a; --acc2:#e8f3ee; --bad:#b4382c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--acc); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  header h1 { font-size:19px; margin:0; flex:1; cursor:pointer; }
+  header button { background:rgba(255,255,255,.18); color:#fff; border:0; }
+  #status { color:#dff0e8; font-size:14px; }
+  main { max-width:780px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:17px; margin:0 0 10px; }
+  h3 { font-size:15px; margin:14px 0 6px; color:var(--muted); font-weight:600; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-top:1px solid var(--line); }
+  label.row:first-of-type { border-top:0; }
+  label.row span { flex:1; }
+  input[type=text], input[type=email], input[type=number], input[type=password], input[type=search], select {
+    font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); max-width:100%; }
+  .wide { width:100%; }
+  input.short { width:110px; text-align:right; }
+  input[type=checkbox] { width:22px; height:22px; accent-color:var(--acc); }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button.danger { color:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  nav button.on { background:var(--acc2); border-color:var(--acc); color:var(--acc); font-weight:600; }
+  .muted { color:var(--muted); font-size:14px; }
+  .err { color:var(--bad); min-height:1.4em; margin:8px 0; }
+  .ok { color:var(--acc); }
+  .usage { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .usage:first-child { border-top:0; }
+  .bar { height:6px; background:var(--line); border-radius:3px; overflow:hidden; margin-top:4px; }
+  .bar i { display:block; height:100%; background:var(--acc); }
+  .bar i.over { background:var(--bad); }
+  .plus button, .quick button { padding:6px 10px; }
+  .app { border-top:1px solid var(--line); }
+  .app > button { width:100%; text-align:left; border:0; padding:10px 0; background:none; display:flex; justify-content:space-between; gap:10px; }
+  .app .editor { padding:4px 0 14px; }
+  .days { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:6px 12px; }
+  .days label { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:14px; }
+  .days input { width:70px; text-align:right; }
+  .qrow { display:grid; grid-template-columns: 1fr auto; gap:6px 10px; padding:12px 0; border-top:1px solid var(--line); }
+  .qrow:first-of-type { border-top:0; }
+  .qrow .name { font-weight:600; }
+  .qrow .ctrls { grid-column: 1 / -1; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .qrow .ctrls input { width:80px; text-align:right; }
+  .names { display:flex; gap:10px; flex-wrap:wrap; }
+  .names label { flex:1; min-width:180px; display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--muted); }
+  #savebar { position:sticky; bottom:0; background:var(--ink); color:#fff; padding:12px 16px; display:none; align-items:center; gap:12px; justify-content:space-between; }
+  #savebar.show { display:flex; }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.show { opacity:.95; }
+  .hidden { display:none !important; }
+  .pill { font-size:12px; background:var(--acc2); color:var(--acc); border-radius:20px; padding:2px 8px; white-space:nowrap; }
+  .dev { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+  .dev:first-of-type { border-top:0; }
+  .tabs2 { display:flex; gap:6px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="homeBtn">Strażnik</h1>
+  <span id="status"></span>
+  <button id="refreshBtn" class="hidden">Odśwież</button>
+  <button id="accountBtn" class="hidden">Konto</button>
+</header>
+<main id="main"></main>
+<div id="savebar"><span>Masz niezapisane zmiany.</span><span><button id="discardBtn">Cofnij</button> <button class="primary" id="saveBtn">Zapisz</button></span></div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'api.php';
+  var DAYS = ['Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota', 'Niedziela'];
+  var S = { me: null, device: '', data: null, cfg: null, rev: 0, newPins: {}, dirty: false, tab: 'quick', open: null, filter: '', qfilter: '', screen: 'login' };
+  var main = document.getElementById('main');
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function norm(v) {
+    if (Array.isArray(v)) { var o = {}; v.forEach(function (x, i) { o[i] = norm(x); }); return o; }
+    if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { v[k] = norm(v[k]); });
+    return v;
+  }
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('show'); }, 2200); }
+  function call(body) {
+    return fetch(API, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Straznik' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Serwer zwrócił błąd (' + r.status + ').' }; }).then(function (j) { j._status = r.status; return j; }); })
+      .catch(function () { return { ok: false, error: 'Brak połączenia z serwerem.' }; });
+  }
+  function int(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
+  function fmt(min) { min = Math.max(0, Math.floor(min)); if (min < 60) return min + ' min'; return Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : ''); }
+  function ago(sec) { if (!sec) return 'jeszcze się nie połączył'; var m = Math.round(sec / 60); return m < 2 ? 'połączony' : 'ostatnio ' + fmt(m) + ' temu'; }
+  function weekday() { var d = new Date().getDay(); return d === 0 ? 7 : d; }
+  function today() { var d = new Date(); function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function limitToday(rule) {
+    if (!rule) return 0;
+    var day = int(rule['limit' + weekday()], -1);
+    if (day >= 0) return day === 0 ? -1 : day;
+    var def = int(rule.limit, 0);
+    return def > 0 ? def : 0;
+  }
+  function obj(parent, key) { if (!parent[key] || typeof parent[key] !== 'object') parent[key] = {}; return parent[key]; }
+  function levelName(l) {
+    if (l == 3) return 'Admin';
+    var n = S.cfg && S.cfg.levels && S.cfg.levels[l] && S.cfg.levels[l].name;
+    return n || ({ 0: 'Bez kodu', 1: 'Dziecko', 2: 'Opiekun' })[l];
+  }
+  function appName(bid) {
+    var a = (S.data.apps || {}); var list = Object.keys(a).map(function (k) { return a[k]; });
+    var f = list.filter(function (x) { return x.bid === bid; })[0];
+    return f ? f.name : bid;
+  }
+  function appList() { var a = S.data.apps || {}; return Object.keys(a).map(function (k) { return a[k]; }); }
+  function markDirty() { S.dirty = true; $('savebar').classList.add('show'); }
+  function confirmLeave() { return !S.dirty || confirm('Odrzucić niezapisane zmiany?'); }
+
+  // ================= konto =================
+  function start() {
+    call({ action: 'me' }).then(function (r) {
+      if (!r.ok) { main.innerHTML = '<div class="card err">' + esc(r.error) + '</div>'; return; }
+      S.me = r;
+      if (!r.user) { showAuth(r.registration ? 'login' : 'login', r.registration); return; }
+      if (S.device && r.devices.some(function (d) { return d.code === S.device; })) openDevice(S.device);
+      else if (r.devices.length === 1) openDevice(r.devices[0].code);
+      else showDevices();
+    });
+  }
+
+  function headerFor(user) {
+    $('accountBtn').classList.toggle('hidden', !user);
+    $('refreshBtn').classList.add('hidden');
+    $('status').textContent = '';
+    S.dirty = false; $('savebar').classList.remove('show');
+  }
+
+  function showAuth(mode, canRegister) {
+    S.screen = 'auth'; headerFor(null);
+    var reg = mode === 'register';
+    main.innerHTML = '<div class="card"><h2>' + (reg ? 'Załóż konto' : 'Zaloguj się') + '</h2>' +
+      '<label class="row"><span>E-mail</span><input id="email" type="email" autocomplete="username"></label>' +
+      '<label class="row"><span>Hasło' + (reg ? ' (min. 8 znaków)' : '') + '</span><input id="pass" type="password" autocomplete="' + (reg ? 'new-password' : 'current-password') + '"></label>' +
+      (reg ? '<label class="row"><span>Powtórz hasło</span><input id="pass2" type="password" autocomplete="new-password"></label>' : '') +
+      '<label class="row"><span>Zapamiętaj mnie na 30 dni</span><input id="remember" type="checkbox"></label>' +
+      '<p class="err" id="authErr"></p><button class="primary" id="authBtn">' + (reg ? 'Załóż konto' : 'Zaloguj') + '</button> ' +
+      (canRegister ? '<button id="switchBtn">' + (reg ? 'Mam już konto' : 'Załóż konto') + '</button>' : '') + '</div>';
+    function go() {
+      var e = $('email').value.trim(), p = $('pass').value;
+      if (reg && p !== $('pass2').value) { $('authErr').textContent = 'Hasła się różnią.'; return; }
+      $('authBtn').disabled = true;
+      call({ action: reg ? 'register' : 'login', email: e, password: p, remember: $('remember').checked }).then(function (r) {
+        $('authBtn').disabled = false;
+        if (!r.ok) { $('authErr').textContent = r.error; return; }
+        start();
+      });
+    }
+    $('authBtn').onclick = go;
+    $('pass').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !reg) go(); });
+    if ($('switchBtn')) $('switchBtn').onclick = function () { showAuth(reg ? 'login' : 'register', canRegister); };
+  }
+
+  function showAccount() {
+    if (!confirmLeave()) return;
+    S.screen = 'account'; headerFor(true);
+    main.innerHTML = '<div class="card"><h2>Konto</h2><p class="muted">Zalogowano jako ' + esc(S.me.user.email) + '</p>' +
+      '<h3>Zmiana hasła</h3>' +
+      '<label class="row"><span>Obecne hasło</span><input id="oldp" type="password" autocomplete="current-password"></label>' +
+      '<label class="row"><span>Nowe hasło (min. 8 znaków)</span><input id="newp" type="password" autocomplete="new-password"></label>' +
+      '<label class="row"><span>Powtórz nowe hasło</span><input id="newp2" type="password" autocomplete="new-password"></label>' +
+      '<p class="err" id="accErr"></p><button class="primary" id="chBtn">Zmień hasło</button></div>' +
+      '<div class="card"><button id="devBtn">Moje iPady</button> <button id="outBtn">Wyloguj</button> <button class="danger" id="outAllBtn">Wyloguj wszędzie</button></div>';
+    $('chBtn').onclick = function () {
+      if ($('newp').value !== $('newp2').value) { $('accErr').textContent = 'Nowe hasła się różnią.'; return; }
+      call({ action: 'change_password', old: $('oldp').value, new: $('newp').value }).then(function (r) {
+        if (!r.ok) { $('accErr').textContent = r.error; return; }
+        $('accErr').textContent = ''; ['oldp', 'newp', 'newp2'].forEach(function (i) { $(i).value = ''; });
+        toast('Hasło zmienione. Inne urządzenia zostały wylogowane.');
+      });
+    };
+    $('devBtn').onclick = showDevices;
+    $('outBtn').onclick = function () { call({ action: 'logout' }).then(start); };
+    $('outAllBtn').onclick = function () { if (confirm('Wylogować ze wszystkich przeglądarek?')) call({ action: 'logout_all' }).then(start); };
+  }
+
+  // ================= lista iPadów =================
+  function showDevices() {
+    if (!confirmLeave()) return;
+    S.screen = 'devices'; S.device = ''; headerFor(true);
+    call({ action: 'me' }).then(function (r) {
+      if (!r.ok || !r.user) { start(); return; }
+      S.me = r;
+      var h = '<div class="card"><h2>Moje iPady</h2>';
+      if (!r.devices.length) h += '<p class="muted">Nie masz jeszcze żadnego iPada. Dodaj go poniżej.</p>';
+      r.devices.forEach(function (d) {
+        h += '<div class="dev"><div><b>' + esc(d.name || 'iPad') + '</b><div class="muted">' + esc(d.code.slice(0, 4) + '-' + d.code.slice(4)) + ' · ' + ago(d.seen ? r.now - d.seen : 0) + '</div></div>' +
+             '<div><button class="primary" data-open="' + esc(d.code) + '">Otwórz</button></div></div>';
+      });
+      h += '</div><div class="card"><h2>Dodaj iPada</h2><p class="muted">Na iPadzie: Ustawienia → Strażnik → włącz „Zdalny panel” i odczytaj kod urządzenia. Poczekaj minutę na pierwszą synchronizację.</p>' +
+        '<label class="row"><span>Kod urządzenia</span><input id="pcode" type="text" autocapitalize="characters" maxlength="9" placeholder="ABCD-2345"></label>' +
+        '<label class="row"><span>Kod admina z iPada</span><input id="ppin" type="password" inputmode="numeric" maxlength="8"></label>' +
+        '<label class="row"><span>Nazwa (np. iPad Zosi)</span><input id="pname" type="text" maxlength="60"></label>' +
+        '<p class="err" id="pErr"></p><button class="primary" id="pairBtn">Dodaj</button></div>';
+      main.innerHTML = h;
+      Array.prototype.forEach.call(main.querySelectorAll('[data-open]'), function (b) { b.onclick = function () { openDevice(b.getAttribute('data-open')); }; });
+      $('pairBtn').onclick = function () {
+        var code = $('pcode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        call({ action: 'pair', device: code, pin: $('ppin').value, name: $('pname').value }).then(function (x) {
+          if (!x.ok) { $('pErr').textContent = x.error; return; }
+          toast('iPad dodany.'); openDevice(code);
+        });
+      };
+    });
+  }
+
+  // ================= jeden iPad =================
+  function openDevice(code) { S.device = code; S.screen = 'device'; S.open = null; refresh(); }
+
+  function refresh() {
+    return call({ action: 'get', device: S.device }).then(function (r) {
+      if (!r.ok) { if (r._status === 401) start(); else { toast(r.error); showDevices(); } return; }
+      S.data = norm(r);
+      S.cfg = norm(JSON.parse(JSON.stringify(r.config || {})));
+      S.rev = r.rev; S.newPins = {}; S.dirty = false;
+      $('savebar').classList.remove('show');
+      $('accountBtn').classList.remove('hidden'); $('refreshBtn').classList.remove('hidden');
+      $('status').textContent = (r.name || 'iPad') + ': ' + ago(r.seen ? r.now - r.seen : 0);
+      render();
+    });
+  }
+
+  // Pełny zapis (pasek „Zapisz”).
+  function save() {
+    return call({ action: 'save', device: S.device, config: S.cfg, baseRev: S.rev, newPins: S.newPins }).then(function (r) {
+      if (!r.ok) { toast(r.error); if (r._status === 409) refresh(); return false; }
+      toast('Zapisano. iPad pobierze zmiany w ciągu minuty.');
+      return refresh().then(function () { return true; });
+    });
+  }
+
+  // Szybka zmiana: od razu zapis. Gdy iPad zdążył coś zmienić, pobierz świeże dane i nałóż zmianę jeszcze raz.
+  function quick(mutate, msg) {
+    if (S.dirty && !confirm('Masz też inne niezapisane zmiany. Zapisać je razem z tą?')) return;
+    mutate(S.cfg);
+    call({ action: 'save', device: S.device, config: S.cfg, baseRev: S.rev, newPins: S.newPins }).then(function (r) {
+      if (r.ok) { toast(msg || 'Zapisano.'); return refresh(); }
+      if (r._status !== 409) { toast(r.error); return refresh(); }
+      return call({ action: 'get', device: S.device }).then(function (g) {
+        if (!g.ok) { toast(g.error); return; }
+        var cfg = norm(JSON.parse(JSON.stringify(g.config || {})));
+        mutate(cfg);
+        return call({ action: 'save', device: S.device, config: cfg, baseRev: g.rev, newPins: {} }).then(function (r2) {
+          toast(r2.ok ? (msg || 'Zapisano.') : r2.error); return refresh();
+        });
+      });
+    });
+  }
+  $('saveBtn').onclick = save;
+  $('discardBtn').onclick = refresh;
+  $('refreshBtn').onclick = function () { if (confirmLeave()) refresh(); };
+  $('accountBtn').onclick = showAccount;
+  $('homeBtn').onclick = function () { if (S.me && S.me.user) showDevices(); };
+
+  var TABS = [['quick', 'Szybko'], ['today', 'Dzisiaj'], ['apps', 'Aplikacje'], ['levels', 'Poziomy'], ['general', 'Ogólne'], ['pins', 'Kody']];
+  function render() {
+    main.innerHTML = '<nav id="tabs"></nav><div id="view"></div>';
+    $('tabs').innerHTML = TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') +
+      '<button id="backBtn">Moje iPady</button>';
+    Array.prototype.forEach.call($('tabs').querySelectorAll('[data-tab]'), function (b) {
+      b.onclick = function () { S.tab = b.getAttribute('data-tab'); render(); };
+    });
+    $('backBtn').onclick = showDevices;
+    ({ quick: viewQuick, today: viewToday, apps: viewApps, levels: viewLevels, general: viewGeneral, pins: viewPins })[S.tab]($('view'));
+  }
+
+  function bind(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-path]'), function (el) {
+      var path = el.getAttribute('data-path').split('|');
+      var kind = el.getAttribute('data-kind') || 'text';
+      var parent = S.cfg;
+      for (var i = 0; i < path.length - 1; i++) parent = obj(parent, path[i]);
+      var key = path[path.length - 1];
+      var val = parent[key];
+      if (kind === 'bool') el.checked = val == null ? el.getAttribute('data-def') === '1' : !!val;
+      else if (kind === 'int') el.value = val == null ? el.getAttribute('data-def') : String(val);
+      else el.value = val == null ? '' : String(val);
+      el.addEventListener('change', function () {
+        if (kind === 'bool') parent[key] = el.checked;
+        else if (kind === 'int') parent[key] = int(el.value, 0);
+        else { var t = el.value.trim(); if (t === '') delete parent[key]; else parent[key] = t; }
+        markDirty();
+      });
+    });
+  }
+
+  function levelOptions(withDefault, selected) {
+    var o = withDefault ? '<option value="-1">Domyślny (' + esc(levelName(int(S.cfg.defaultLevel, 0))) + ')</option>' : '';
+    return o + [0, 1, 2, 3].map(function (l) {
+      return '<option value="' + l + '"' + (selected === l ? ' selected' : '') + '>' + (l ? l + ' · ' : '') + esc(levelName(l)) + '</option>';
+    }).join('');
+  }
+
+  function usage() {
+    var u = S.data.usage || {};
+    return (u.day && u.day !== today()) ? {} : u;
+  }
+  function bonusFor(group, key) {
+    var u = usage(), cb = (S.cfg.bonus && S.cfg.bonus.day === today()) ? S.cfg.bonus : {};
+    var uKey = group === 'apps' ? 'appBonus' : 'levelBonus';
+    return int((u[uKey] || {})[key], 0) + int((cb[group] || {})[key], 0);
+  }
+  function addBonusTo(cfg, group, key, min) {
+    var b = obj(cfg, 'bonus');
+    if (b.day !== today()) { cfg.bonus = b = { day: today() }; }
+    var g = obj(b, group);
+    g[key] = int(g[key], 0) + min;
+  }
+
+  // ---------- Szybko ----------
+  function viewQuick(v) {
+    var u = usage();
+    var h = '<div class="card"><h2>Nazwy poziomów</h2><div class="names">' +
+      '<label>Poziom 1<input type="text" id="qn1" maxlength="30" value="' + esc(levelName(1)) + '"></label>' +
+      '<label>Poziom 2<input type="text" id="qn2" maxlength="30" value="' + esc(levelName(2)) + '"></label>' +
+      '<label>Poziom 3<input type="text" value="Admin" disabled></label></div>' +
+      '<p class="muted">Zmiana zapisuje się od razu.</p></div>';
+    h += '<div class="card"><h2>Aplikacje</h2><input type="search" id="qfilter" class="wide" placeholder="Szukaj aplikacji" value="' + esc(S.qfilter) + '"><div id="qlist"></div>' +
+      '<p class="muted">„Limit” to minuty dziennie (puste = bez limitu). Przyciski +15/+30/+60 dodają czas tylko na dziś.</p></div>';
+    v.innerHTML = h;
+    [1, 2].forEach(function (l) {
+      $('qn' + l).onchange = function () {
+        var name = this.value.trim();
+        quick(function (cfg) { var lv = obj(obj(cfg, 'levels'), String(l)); if (name) lv.name = name; else delete lv.name; }, 'Nazwa poziomu zmieniona.');
+      };
+    });
+    function list() {
+      var apps = appList();
+      Object.keys(S.cfg.apps || {}).forEach(function (b) { if (!apps.some(function (a) { return a.bid === b; })) apps.push({ bid: b, name: b }); });
+      var used = u.apps || {};
+      apps.sort(function (a, b) {
+        var ra = (S.cfg.apps || {})[a.bid] ? 0 : 1, rb = (S.cfg.apps || {})[b.bid] ? 0 : 1;
+        return ra - rb || (used[b.bid] || 0) - (used[a.bid] || 0) || a.name.localeCompare(b.name, 'pl');
+      });
+      var f = S.qfilter.toLowerCase(), out = '';
+      if (!apps.length) out = '<p class="muted">Lista aplikacji pojawi się po pierwszej synchronizacji iPada.</p>';
+      apps.forEach(function (a) {
+        if (f && a.name.toLowerCase().indexOf(f) < 0 && a.bid.toLowerCase().indexOf(f) < 0) return;
+        var rule = (S.cfg.apps || {})[a.bid] || {};
+        var lvl = int(rule.level, -1);
+        var lim = limitToday(rule), bonus = bonusFor('apps', a.bid), usedMin = Math.floor((used[a.bid] || 0) / 60);
+        var info = fmt(usedMin) + ' dziś' + ((lim !== 0 || bonus) ? ' z ' + fmt(Math.max(0, lim) + bonus) : '');
+        out += '<div class="qrow" data-bid="' + esc(a.bid) + '"><div class="name">' + esc(a.name) + '</div><div class="muted">' + info + '</div>' +
+          '<div class="ctrls quick"><select data-q="level">' + levelOptions(true, lvl) + '</select>' +
+          '<label class="muted">Limit <input type="number" min="0" inputmode="numeric" data-q="limit" placeholder="brak" value="' + esc(rule.limit == null ? '' : rule.limit) + '"> min</label>' +
+          '<button data-q="add" data-m="15">+15</button><button data-q="add" data-m="30">+30</button><button data-q="add" data-m="60">+60</button></div></div>';
+      });
+      $('qlist').innerHTML = out;
+      Array.prototype.forEach.call($('qlist').querySelectorAll('.qrow'), function (row) {
+        var bid = row.getAttribute('data-bid'), name = row.querySelector('.name').textContent;
+        var sel = row.querySelector('[data-q=level]');
+        sel.value = String(int(((S.cfg.apps || {})[bid] || {}).level, -1));
+        sel.onchange = function () {
+          var val = int(sel.value, -1);
+          quick(function (cfg) { obj(obj(cfg, 'apps'), bid).level = val; }, name + ': ' + (val < 0 ? 'poziom domyślny' : levelName(val)));
+        };
+        row.querySelector('[data-q=limit]').onchange = function () {
+          var t = this.value.trim();
+          quick(function (cfg) { var r = obj(obj(cfg, 'apps'), bid); if (t === '') delete r.limit; else r.limit = String(Math.max(0, int(t, 0))); },
+                name + ': ' + (t === '' ? 'bez limitu' : 'limit ' + fmt(int(t, 0)) + ' dziennie'));
+        };
+        Array.prototype.forEach.call(row.querySelectorAll('[data-q=add]'), function (b) {
+          b.onclick = function () {
+            var m = int(b.getAttribute('data-m'), 0);
+            quick(function (cfg) { addBonusTo(cfg, 'apps', bid, m); }, name + ': +' + m + ' min na dziś');
+          };
+        });
+      });
+    }
+    $('qfilter').oninput = function () { S.qfilter = this.value; list(); };
+    list();
+  }
+
+  // ---------- Dzisiaj ----------
+  function usageRow(name, usedSec, limit, bonus, group, key) {
+    var used = Math.floor((usedSec || 0) / 60);
+    var total = Math.max(0, limit) + bonus;
+    var hasLimit = limit !== 0 || bonus > 0;
+    var pct = hasLimit && total > 0 ? Math.min(100, used / total * 100) : 0;
+    return '<div class="usage"><div style="flex:1;min-width:180px"><b>' + esc(name) + '</b><div class="muted">' + fmt(used) +
+      (hasLimit ? ' z ' + fmt(total) + (bonus ? ' (w tym +' + fmt(bonus) + ')' : '') : ' · bez limitu') + '</div>' +
+      (hasLimit ? '<div class="bar"><i class="' + (used >= total ? 'over' : '') + '" style="width:' + pct + '%"></i></div>' : '') +
+      '</div><div class="plus">' + [5, 15, 30, 60].map(function (m) { return '<button data-g="' + group + '" data-k="' + esc(key) + '" data-m="' + m + '">+' + m + '</button>'; }).join(' ') + '</div></div>';
+  }
+
+  function viewToday(v) {
+    var u = usage();
+    var h = '<div class="card"><h2>Poziomy</h2>';
+    [1, 2].forEach(function (l) { h += usageRow(levelName(l), (u.levels || {})[l], limitToday((S.cfg.levels || {})[l]), bonusFor('levels', String(l)), 'levels', String(l)); });
+    h += '<p class="muted">Przyciski dodają minuty na dziś. iPad pobierze zmianę w ciągu minuty.</p></div><div class="card"><h2>Aplikacje dziś</h2>';
+    var bids = {};
+    Object.keys(u.apps || {}).forEach(function (b) { bids[b] = 1; });
+    Object.keys(S.cfg.apps || {}).forEach(function (b) { if (limitToday(S.cfg.apps[b]) !== 0) bids[b] = 1; });
+    var list = Object.keys(bids).sort(function (a, b) { return appName(a).localeCompare(appName(b), 'pl'); });
+    if (!list.length) h += '<p class="muted">Dziś jeszcze nic nie używano.</p>';
+    list.forEach(function (b) { h += usageRow(appName(b), (u.apps || {})[b], limitToday((S.cfg.apps || {})[b]), bonusFor('apps', b), 'apps', b); });
+    v.innerHTML = h + '</div>';
+    Array.prototype.forEach.call(v.querySelectorAll('.plus button'), function (b) {
+      b.onclick = function () {
+        var g = b.getAttribute('data-g'), k = b.getAttribute('data-k'), m = int(b.getAttribute('data-m'), 0);
+        quick(function (cfg) { addBonusTo(cfg, g, k, m); }, '+' + m + ' min na dziś');
+      };
+    });
+  }
+
+  // ---------- pełna edycja ----------
+  function limitsHtml(base) {
+    var h = '<div class="days"><label>Każdego dnia <input type="number" min="0" inputmode="numeric" placeholder="brak" data-path="' + base + '|limit"></label>';
+    DAYS.forEach(function (d, i) { h += '<label>' + d + ' <input type="number" min="0" inputmode="numeric" placeholder="jw." data-path="' + base + '|limit' + (i + 1) + '"></label>'; });
+    return h + '</div><p class="muted">Minuty. Puste = bez limitu. Dzień tygodnia zastępuje „Każdego dnia”; 0 = brak dostępu tego dnia.</p>';
+  }
+  function hoursHtml(base) {
+    return '<label class="row"><span>Od</span><input class="short" type="text" placeholder="07:00" data-path="' + base + '|from"></label>' +
+           '<label class="row"><span>Do</span><input class="short" type="text" placeholder="21:00" data-path="' + base + '|to"></label>';
+  }
+  function ruleSummary(bid) {
+    var r = (S.cfg.apps || {})[bid]; if (!r) return '';
+    var p = [], l = int(r.level, -1);
+    if (l === 0) p.push('bez kodu'); else if (l > 0) p.push(levelName(l));
+    if (int(r.limit, 0) > 0) p.push(fmt(int(r.limit, 0)));
+    for (var d = 1; d <= 7; d++) if (int(r['limit' + d], -1) >= 0) { p.push('dni'); break; }
+    if (r.from) p.push('godziny');
+    if (r.noDelete) p.push('bez usuwania');
+    return p.join(', ');
+  }
+
+  function viewApps(v) {
+    var apps = appList();
+    Object.keys(S.cfg.apps || {}).forEach(function (b) { if (!apps.some(function (a) { return a.bid === b; })) apps.push({ bid: b, name: b }); });
+    apps.sort(function (a, b) { var ra = ruleSummary(a.bid) ? 0 : 1, rb = ruleSummary(b.bid) ? 0 : 1; return ra - rb || a.name.localeCompare(b.name, 'pl'); });
+    var f = S.filter.toLowerCase();
+    var h = '<div class="card"><input type="search" id="filter" class="wide" placeholder="Szukaj aplikacji" value="' + esc(S.filter) + '">';
+    if (!appList().length) h += '<p class="muted">Lista aplikacji pojawi się po pierwszej synchronizacji iPada.</p>';
+    apps.forEach(function (a) {
+      if (f && a.name.toLowerCase().indexOf(f) < 0 && a.bid.toLowerCase().indexOf(f) < 0) return;
+      var sum = ruleSummary(a.bid);
+      h += '<div class="app"><button data-bid="' + esc(a.bid) + '"><span>' + esc(a.name) + '</span>' + (sum ? '<span class="pill">' + esc(sum) + '</span>' : '') + '</button>';
+      if (S.open === a.bid) {
+        var base = esc('apps|' + a.bid);
+        h += '<div class="editor">' +
+          '<label class="row"><span>Wymagany kod</span><select data-kind="int" data-def="-1" data-path="' + base + '|level">' + levelOptions(true) + '</select></label>' +
+          '<label class="row"><span>Blokada usuwania</span><input type="checkbox" data-kind="bool" data-path="' + base + '|noDelete"></label>' +
+          '<label class="row"><span>Wlicza się do limitu poziomu</span><input type="checkbox" data-kind="bool" data-def="1" data-path="' + base + '|countLevel"></label>' +
+          '<h3>Limit dzienny</h3>' + limitsHtml(base) +
+          '<h3>Dozwolone godziny</h3>' + hoursHtml(base) +
+          '<h3>Dodawanie czasu</h3><label class="row"><span>Kto może dodać czas</span><select data-kind="int" data-def="1" data-path="' + base + '|extendLevel">' +
+            '<option value="1">' + esc(levelName(1)) + ' i wyżej</option><option value="2">' + esc(levelName(2)) + ' i wyżej</option><option value="3">Tylko admin</option></select></label>' +
+          '<p><button class="danger" id="delRule">Usuń regułę</button></p></div>';
+      }
+      h += '</div>';
+    });
+    v.innerHTML = h + '</div>';
+    $('filter').oninput = function () { S.filter = this.value; var pos = this.selectionStart; viewApps(v); $('filter').focus(); $('filter').setSelectionRange(pos, pos); };
+    Array.prototype.forEach.call(v.querySelectorAll('.app > button'), function (b) {
+      b.onclick = function () { var bid = b.getAttribute('data-bid'); S.open = S.open === bid ? null : bid; viewApps(v); };
+    });
+    if ($('delRule')) $('delRule').onclick = function () { delete obj(S.cfg, 'apps')[S.open]; markDirty(); viewApps(v); };
+    bind(v);
+  }
+
+  function viewLevels(v) {
+    var h = '';
+    [1, 2].forEach(function (l) {
+      var base = 'levels|' + l;
+      h += '<div class="card"><h2>' + l + ' · ' + esc(levelName(l)) + '</h2>' +
+        '<label class="row"><span>Nazwa</span><input type="text" maxlength="30" data-path="' + base + '|name" placeholder="' + (l === 1 ? 'Dziecko' : 'Opiekun') + '"></label>' +
+        '<h3>Łączny limit dzienny</h3>' + limitsHtml(base) +
+        '<h3>Dozwolone godziny</h3>' + hoursHtml(base) +
+        '<h3>Uprawnienia</h3>' +
+        '<label class="row"><span>Może dodawać czas</span><input type="checkbox" data-kind="bool" data-path="' + base + '|canExtend"></label>' +
+        '<label class="row"><span>Maks. dodanego czasu dziennie (min)</span><input class="short" type="number" min="0" data-path="' + base + '|maxExtend" placeholder="0"></label>' +
+        '<label class="row"><span>Może odblokować poza godzinami</span><input type="checkbox" data-kind="bool" data-path="' + base + '|canHours"></label>' +
+        '</div>';
+    });
+    v.innerHTML = h + '<p class="muted">3 · Admin ma zawsze wszystkie uprawnienia i nie ma limitów.</p>';
+    bind(v);
+  }
+
+  function viewGeneral(v) {
+    v.innerHTML = '<div class="card"><h2>Ogólne</h2>' +
+      '<label class="row"><span>Strażnik włączony</span><input type="checkbox" data-kind="bool" data-def="1" data-path="enabled"></label>' +
+      '<label class="row"><span>Domyślny poziom aplikacji</span><select data-kind="int" data-def="0" data-path="defaultLevel">' + levelOptions(false) + '</select></label>' +
+      '<label class="row"><span>Odblokowanie ważne po wyjściu (min)</span><input class="short" type="number" min="0" data-path="grace" placeholder="1"></label>' +
+      '<label class="row"><span>Blokuj usuwanie wszystkich aplikacji</span><input type="checkbox" data-kind="bool" data-path="blockDelete"></label>' +
+      '</div><div class="card"><h2>Ten iPad</h2>' +
+      '<label class="row"><span>Nazwa iPada</span><input type="text" id="devName" maxlength="60" value="' + esc(S.data.name || '') + '"></label>' +
+      '<p class="muted">Kod urządzenia: ' + esc(S.device.slice(0, 4) + '-' + S.device.slice(4)) + (S.data.version ? ' · Strażnik ' + esc(S.data.version) : '') + '</p>' +
+      '<button class="danger" id="unpairBtn">Usuń iPada z konta</button></div>';
+    bind(v);
+    $('devName').onchange = function () {
+      call({ action: 'rename_device', device: S.device, name: this.value }).then(function (r) { toast(r.ok ? 'Nazwa zmieniona.' : r.error); if (r.ok) refresh(); });
+    };
+    $('unpairBtn').onclick = function () {
+      if (!confirm('Usunąć tego iPada z konta? Ustawienia na iPadzie zostaną bez zmian.')) return;
+      call({ action: 'unpair', device: S.device }).then(function () { S.dirty = false; showDevices(); });
+    };
+  }
+
+  function viewPins(v) {
+    var set = S.cfg.pinsSet || {};
+    var h = '<div class="card"><h2>Kody dostępu</h2><p class="muted">Wpisz nowy kod (4–8 cyfr) i zapisz. Każdy poziom musi mieć inny kod.</p>';
+    [1, 2, 3].forEach(function (l) {
+      var pending = S.newPins.hasOwnProperty(l);
+      var state = pending ? (S.newPins[l] === '' ? 'zostanie usunięty' : 'zostanie zmieniony') : (set[l] ? 'ustawiony' : 'brak');
+      h += '<label class="row"><span>' + l + ' · ' + esc(levelName(l)) + ' <span class="muted">(' + state + ')</span></span>' +
+        '<input class="short" type="password" inputmode="numeric" maxlength="8" data-pin="' + l + '" placeholder="nowy kod"></label>';
+      if (l < 3 && set[l]) h += '<p style="text-align:right;margin:0 0 6px"><button class="danger" data-rm="' + l + '">Usuń kod</button></p>';
+    });
+    v.innerHTML = h + '</div>';
+    Array.prototype.forEach.call(v.querySelectorAll('[data-pin]'), function (el) {
+      el.onchange = function () {
+        var l = el.getAttribute('data-pin');
+        if (!/^[0-9]{4,8}$/.test(el.value)) { toast('Kod musi mieć od 4 do 8 cyfr.'); el.value = ''; return; }
+        S.newPins[l] = el.value; markDirty();
+      };
+    });
+    Array.prototype.forEach.call(v.querySelectorAll('[data-rm]'), function (b) {
+      b.onclick = function () { S.newPins[b.getAttribute('data-rm')] = ''; markDirty(); viewPins(v); };
+    });
+  }
+
+  window.addEventListener('beforeunload', function (e) { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+  start();
+})();
+</script>
+</body>
+</html>

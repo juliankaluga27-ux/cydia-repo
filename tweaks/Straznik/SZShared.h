@@ -114,3 +114,35 @@ static inline NSString *SZFormatMinutes(NSInteger min) {
     if (min % 60 == 0) return [NSString stringWithFormat:@"%ld h", (long)(min / 60)];
     return [NSString stringWithFormat:@"%ld h %ld min", (long)(min / 60), (long)(min % 60)];
 }
+
+#pragma mark - Zdalny panel
+
+#define SZ_VERSION            @"1.1.0"
+#define SZ_REMOTE_PATH        @"/var/mobile/Library/Preferences/pl.juliankaluga.straznik.remote.plist"
+#define SZ_REMOTE_STATUS_PATH @"/var/mobile/Library/Preferences/pl.juliankaluga.straznik.remote-status.plist"
+#define SZ_DEFAULT_SERVER     @"https://multiplicatingkid.pl/guarder"
+
+// Serwer PHP zwraca puste słowniki jako []. Ustawienia to wyłącznie słowniki, więc tablice zamieniamy na słowniki.
+static inline id SZNormalize(id v) {
+    if ([v isKindOfClass:[NSArray class]]) {
+        NSMutableDictionary *d = [NSMutableDictionary dictionary];
+        [(NSArray *)v enumerateObjectsUsingBlock:^(id obj, NSUInteger i, BOOL *stop) {
+            d[[NSString stringWithFormat:@"%lu", (unsigned long)i]] = SZNormalize(obj);
+        }];
+        return d;
+    }
+    if ([v isKindOfClass:[NSDictionary class]]) {
+        NSMutableDictionary *d = [NSMutableDictionary dictionary];
+        for (id k in (NSDictionary *)v) {
+            id val = SZNormalize(((NSDictionary *)v)[k]);
+            if (val && val != [NSNull null]) d[[k description]] = val;
+        }
+        return d;
+    }
+    return v;
+}
+
+static inline NSString *SZFormatDeviceCode(NSString *code) {
+    if (code.length != 8) return code ?: @"";
+    return [NSString stringWithFormat:@"%@-%@", [code substringToIndex:4], [code substringFromIndex:4]];
+}

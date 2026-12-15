@@ -42,6 +42,17 @@ Kod wyższego poziomu otwiera też aplikacje niższych poziomów.
 - Odblokowanie zostaje ważne przez ustawioną liczbę minut po wyjściu z aplikacji. Zablokowanie ekranu zawsze je kasuje.
 - Po 5 błędnych kodach klawiatura blokuje się na minutę.
 
+## Zdalny panel (od 1.1.0)
+
+Pliki serwera są w katalogu `server/`: PHP, MySQL i konta użytkowników. Instrukcja jest w `server/INSTRUKCJA.txt`.
+
+Jak zacząć:
+
+1. Na iPadzie otwórz Ustawienia → Strażnik i włącz „Zdalny panel”.
+2. W panelu w przeglądarce dodaj iPada kodem urządzenia i kodem admina.
+
+iPad synchronizuje się z serwerem co minutę. W zakładce „Szybko” zmienisz poziom kodu i limit aplikacji, dodasz czas na dziś i zmienisz nazwy poziomów.
+
 ## Gdy zapomnisz kodu admina
 
 1. Uruchom tryb bezpieczny Substrate.
