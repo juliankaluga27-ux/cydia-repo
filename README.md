@@ -19,7 +19,7 @@ Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii lu
 
 ## Strażnik – kontrola rodzicielska na starszym iPadzie
 
-Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii i wyszukaj `Strażnik`. Tweak blokuje aplikacje kodem z trzema poziomami uprawnień (admin ma wszystkie), pilnuje limitów czasu i godzin oraz pozwala dodawać czas w granicach ustalonych przez admina. Po instalacji otwórz Ustawienia → Strażnik i ustaw kod admina. Wymaga ARMv7, iOS 9 i jailbreaku rootful. Kod źródłowy jest w [tweaks/Straznik](tweaks/Straznik), a plik DEB w [wydaniach tego repozytorium](https://github.com/juliankaluga27-ux/cydia-repo/releases).
+Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii i wyszukaj `Strażnik`. Tweak blokuje aplikacje kodem z trzema poziomami uprawnień (admin ma wszystkie), pilnuje limitów czasu i godzin oraz pozwala dodawać czas w granicach ustalonych przez admina. Po instalacji otwórz Ustawienia → Strażnik i ustaw kod admina. Wymaga ARMv7, iOS 9 i jailbreaku rootful. Kod źródłowy i pliki DEB są w repozytorium [juliankaluga27-ux/Straznik](https://github.com/juliankaluga27-ux/Straznik).
 
 ## Dodawanie pakietu
 
