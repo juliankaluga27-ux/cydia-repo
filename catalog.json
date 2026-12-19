@@ -26,6 +26,22 @@
           "cpu": "armv7",
           "min_ios": "9.0",
           "keep_releases": 2
+        },
+        {
+          "asset": "Skok-*-Modern-rootful.deb",
+          "channel": "rootful",
+          "architecture": "iphoneos-arm",
+          "cpu": "arm64",
+          "min_ios": "11.0",
+          "keep_releases": 2
+        },
+        {
+          "asset": "Skok-*-Modern-rootless.deb",
+          "channel": "rootless",
+          "architecture": "iphoneos-arm64",
+          "cpu": "arm64",
+          "min_ios": "15.0",
+          "keep_releases": 2
         }
       ]
     },

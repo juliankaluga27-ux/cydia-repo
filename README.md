@@ -13,9 +13,14 @@ Skopiuj pełny adres kanału ze strony i dodaj go w menedżerze pakietów. Pakie
 
 Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii, odśwież źródła i wyszukaj `Orbita Arcade`. Pakiet wymaga systemu iOS 9.0 lub nowszego na urządzeniu ARMv7 z jailbreakiem rootful. Jeżeli odświeżanie zwraca błąd, sprawdź komunikat Cydii i datę na iPadzie. Aktualizację można również pobrać w formacie DEB z [wydań Orbity na GitHubie](https://github.com/juliankaluga27-ux/Orbita-Arcade/releases).
 
-## Skok na starszym iPadzie
+## Skok
 
-Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii lub odśwież istniejące źródło. Wyszukaj `Skok`. Pakiet Skok 3.0 beta zawiera lekcje i nagrania offline. Wymaga urządzenia ARMv7 z iOS 9 lub nowszym i środowiskiem rootful. Plik DEB jest również dostępny w [wydaniach Skoku](https://github.com/juliankaluga27-ux/Skok/releases).
+Skok (angielski, muzyka i matematyka offline) jest w obu kanałach:
+
+- **Rootful** (`https://juliankaluga27-ux.github.io/cydia-repo/rootful/`): wersja Legacy ARMv7 dla iOS 9–10 (np. iPad mini 1, Phœnix lub h3lix) i wersja Modern ARM64 dla iOS 11+ (unc0ver, checkra1n, Taurine i inne jailbreaki rootful). Cydia sama pokaże tę, która pasuje do systemu.
+- **Rootless** (`https://juliankaluga27-ux.github.io/cydia-repo/rootless/`): wersja Modern ARM64 dla iOS 15+ (Dopamine, palera1n rootless) w Sileo lub Zebrze.
+
+Pliki DEB są też w [wydaniach Skoku](https://github.com/juliankaluga27-ux/Skok/releases). Do podpisywania IPA w Feather, KSign lub ESign służy źródło [iosign-repo](https://juliankaluga27-ux.github.io/iosign-repo/).
 
 ## Strażnik – kontrola rodzicielska na starszym iPadzie
 
