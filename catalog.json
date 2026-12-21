@@ -59,6 +59,21 @@
           "keep_releases": 2
         }
       ]
+    },
+    {
+      "repo": "juliankaluga27-ux/RouterChat",
+      "allow_prerelease": true,
+      "packages": [
+        {
+          "asset": "RouterChat-*-Legacy-ARMv7.deb",
+          "channel": "rootful",
+          "architecture": "iphoneos-arm",
+          "cpu": "armv7",
+          "min_ios": "8.0",
+          "icon": "assets/RouterChatIcon.png",
+          "keep_releases": 2
+        }
+      ]
     }
   ],
   "altstore": {
