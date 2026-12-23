@@ -9,9 +9,16 @@ Repozytorium DEB dla własnych projektów udostępniane przez GitHub Pages.
 
 Skopiuj pełny adres kanału ze strony i dodaj go w menedżerze pakietów. Pakiet ARMv7 przeznaczony dla iOS 9 pojawi się w sekcji rootful. Wybieraj pakiety zgodne z urządzeniem i zainstalowanym systemem. Obsługa HTTPS zależy od systemu, certyfikatów i wersji klienta. Instalacja na fizycznych urządzeniach wymaga osobnego sprawdzenia.
 
-## Orbita Arcade na starszym iPadzie
+## Orbita Arcade
 
-Dodaj adres `https://juliankaluga27-ux.github.io/cydia-repo/rootful/` w Cydii, odśwież źródła i wyszukaj `Orbita Arcade`. Pakiet wymaga systemu iOS 9.0 lub nowszego na urządzeniu ARMv7 z jailbreakiem rootful. Jeżeli odświeżanie zwraca błąd, sprawdź komunikat Cydii i datę na iPadzie. Aktualizację można również pobrać w formacie DEB z [wydań Orbity na GitHubie](https://github.com/juliankaluga27-ux/Orbita-Arcade/releases).
+Orbita jest w obu kanałach. Dodaj adres, odśwież źródła i wyszukaj `Orbita Arcade`:
+
+- **Rootful** (`https://juliankaluga27-ux.github.io/cydia-repo/rootful/`): wersja Legacy ARMv7 dla iOS 9–10 (np. iPad mini 1) i wersja Modern ARM64 dla iOS 11+ (unc0ver, checkra1n, Taurine, palera1n -f).
+- **Rootless** (`https://juliankaluga27-ux.github.io/cydia-repo/rootless/`): wersja Modern ARM64 dla iOS 15+ (Dopamine, palera1n) w Sileo lub Zebrze.
+
+Bez jailbreaku dodaj w Feather, KSign, AltStore lub SideStore źródło `https://juliankaluga27-ux.github.io/cydia-repo/altstore.json`.
+
+Jeżeli odświeżanie zwraca błąd, sprawdź komunikat Cydii i datę na urządzeniu. Pliki DEB są też w [wydaniach Orbity na GitHubie](https://github.com/juliankaluga27-ux/Orbita-Arcade/releases).
 
 ## Skok
 

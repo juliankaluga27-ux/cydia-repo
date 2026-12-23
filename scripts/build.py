@@ -282,7 +282,7 @@ h1,h2,p{{margin:.4em 0}}ul{{list-style:none;padding:0}}li{{margin:1rem 0}}li spa
 {sections}</main></body></html>"""
 
 
-IPA_RE = re.compile(r"(?P<stem>[A-Za-z0-9_-]+)-(?P<version>\d+(?:[.]\d+){1,2})[.]ipa")
+IPA_RE = re.compile(r"(?P<stem>[A-Za-z0-9_-]+)-(?P<version>\d+(?:[.]\d+){1,2})(?:-[A-Za-z0-9_-]+)?[.]ipa")
 BUNDLE_RE = re.compile(r"[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+")
 
 
@@ -326,7 +326,7 @@ def write_altstore(config, github, output, base_url, local_roots):
                     raise ValueError(f"Niedozwolony adres pliku wydania: {url}")
                 stamp = release.get("published_at")
                 date = stamp[:10] if stamp else datetime.now(timezone.utc).strftime("%Y-%m-%d")
-                versions.append({
+                entry_version = {
                     "version": m["version"],
                     "buildVersion": m["version"].replace(".", ""),
                     "date": date,
@@ -334,7 +334,11 @@ def write_altstore(config, github, output, base_url, local_roots):
                     "downloadURL": url,
                     "size": asset["size"],
                     "minOSVersion": app.get("minOSVersion", "14.0"),
-                })
+                }
+                # AltStore porównuje buildVersion z CFBundleVersion; pomiń, gdy projekt numeruje kompilacje osobno.
+                if not app.get("build_version", True):
+                    del entry_version["buildVersion"]
+                versions.append(entry_version)
         versions.sort(key=lambda v: [int(x) for x in v["version"].split(".")], reverse=True)
         versions = versions[: app.get("keep_releases", 3)]
         if not versions:
