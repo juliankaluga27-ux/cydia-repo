@@ -1,0 +1,18 @@
+Package: pl.orbita.arcade.modern
+Name: Orbita Arcade
+Version: 4.4~beta1
+Architecture: iphoneos-arm64
+Maintainer: Orbita Arcade
+Section: Games
+Depends: firmware (>= 15.0)
+Conflicts: pl.orbita.arcade
+Replaces: pl.orbita.arcade
+Installed-Size: 4576
+Description: 69 gier arcade, logiczne i planszowe po polsku. Wersja ARM64 na iPhone'a i iPada.
+Filename: ./debs/Orbita-4.4-Modern-rootless.deb
+Size: 3125136
+MD5sum: 9208bdd2de01bbd4f88b22c6185012b3
+SHA1: e87b56251a10247a248daf187c65f63cea284fe9
+SHA256: d81c7d70110edc3b40f47e0abaab0901c66c82a8be3765addb84ee0b47b474fa
+Icon: https://juliankaluga27-ux.github.io/cydia-repo/assets/CydiaIcon.png
+

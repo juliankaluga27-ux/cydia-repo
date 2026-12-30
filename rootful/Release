@@ -1,0 +1,21 @@
+Origin: Orbita
+Label: Orbita Cydia lista (rootful)
+Suite: stable
+Codename: stable
+Version: 1.0
+Date: Wed, 30 Dec 2026 17:50:56 GMT
+Architectures: iphoneos-arm
+Components: main
+Description: Zapasowa lista Orbity (rootful).
+MD5Sum:
+ 9893da8be49a8b3513857e1973ed5455             1231 Packages
+ 5e5dd970ca3b8c4a1ee8b8525d6e9537              601 Packages.gz
+ 01dced36cd1d564f710917991a276333              711 Packages.bz2
+SHA1:
+ 6502904c34981f85c632edfb0b5f815e96bce5c4             1231 Packages
+ b7537a4c60a685107673fb3023bb74959e05d6c1              601 Packages.gz
+ 18cc35fcd8e99562245bf6d7ce9942f77b3aeec3              711 Packages.bz2
+SHA256:
+ 517bc30edf5beb4d4e4c9c2c9215c96689117c35c323e3c993230dce4df9e43b             1231 Packages
+ 8c1abb6537fd2f04ab57bbb38a9819d0b5d52d27b34a3742d44dd3190c13019f              601 Packages.gz
+ fb0e6e41996f28137fe9d87cc2816adb867dcf871e0814011d4c3ff4e3522bc2              711 Packages.bz2
