@@ -218,7 +218,45 @@ def prepare_package(rule, source, repo, path, output, base_url):
         shutil.copyfile(icon, target)
         fields["Icon"] = f"{base_url}/{quote(str(icon), safe='/')}"
     fields["Homepage"] = f"https://github.com/{repo}/releases"
+    address = f"{base_url}/{channel}/depictions/{quote(fields['Package'])}"
+    fields["Depiction"] = address + ".html"
+    fields["SileoDepiction"] = address + ".json"
     return fields
+
+
+def changes_of(text):
+    # Keep what changed in the application and leave out the list of files and addresses.
+    parts = [part.strip() for part in re.split(r"\n\s*\n", text or "") if part.strip()]
+    wanted = [part for part in parts if part.startswith(("Nowości", "Co się zmieniło", "Zmiany"))]
+    return "\n\n".join(wanted or parts[:1])
+
+
+def write_depiction(output, channel, fields, description, history, base_url):
+    """Pages that Cydia and Zebra (HTML) and Sileo (JSON) show with a package: description and changelog."""
+    name = fields.get("Name") or fields["Package"]
+    description = description or fields["Description"].replace("\n ", "\n")
+    system = f'iOS od {fields["X-Min-iOS"]}' + (f' do {fields["X-Max-iOS"]}' if "X-Max-iOS" in fields else "")
+    folder = output / channel / "depictions"
+    folder.mkdir(parents=True, exist_ok=True)
+    changes = "".join(f"<h3>{escape(title)}</h3><p>{escape(text)}</p>" for title, text in history)
+    (folder / f'{fields["Package"]}.html').write_text(f"""<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{escape(name)}</title><style>
+:root{{color-scheme:light dark}}body{{font:16px/1.5 -apple-system,Helvetica,sans-serif;margin:0;padding:16px}}
+h1{{font-size:22px}}h2{{font-size:18px;margin-top:24px}}h3{{font-size:16px;margin-bottom:4px}}p{{white-space:pre-line;margin-top:4px}}
+</style></head><body><h1>{escape(name)}</h1><p>{escape(description)}</p><p>{escape(system)}</p>
+{"<h2>Co się zmieniło</h2>" + changes if changes else ""}</body></html>""", encoding="utf-8")
+    def markdown(text):
+        return {"class": "DepictionMarkdownView", "markdown": text.replace("\n", "  \n")}
+    news = []
+    for title, text in history:
+        news += [{"class": "DepictionSubheaderView", "title": title, "useBoldText": True}, markdown(text)]
+    tabs = [{"class": "DepictionStackView", "tabname": "Opis", "views": [markdown(description), {"class": "DepictionSeparatorView"},
+             {"class": "DepictionTableTextView", "title": "Wersja", "text": fields["Version"]}, {"class": "DepictionTableTextView", "title": "System", "text": system}]}]
+    if news:
+        tabs.append({"class": "DepictionStackView", "tabname": "Zmiany", "views": news})
+    (folder / f'{fields["Package"]}.json').write_text(json.dumps(
+        {"minVersion": "0.1", "class": "DepictionTabView", "tintColor": "#1454A7", "tabs": tabs}, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def write_apt(output, channel, rows, timestamp):
@@ -301,7 +339,7 @@ def write_altstore(config, github, output, base_url, local_roots):
     spec = config.get("altstore")
     if not spec:
         return 0
-    apps = []
+    apps, news = [], []
     for app in spec.get("apps", []):
         repo = app.get("repo", "")
         if not REPO_RE.fullmatch(repo):
@@ -366,6 +404,9 @@ def write_altstore(config, github, output, base_url, local_roots):
         if app.get("icon"):
             entry["iconURL"] = copy_asset_file(app["icon"], output, base_url)
         apps.append(entry)
+        news.append({"title": f'{app["name"]} {versions[0]["version"]}', "identifier": f'{app["bundleIdentifier"]}-{versions[0]["version"]}',
+                     "caption": changes_of(versions[0]["localizedDescription"])[:400], "date": versions[0]["date"], "tintColor": entry["tintColor"],
+                     "notify": False, "url": f"https://github.com/{repo}/releases", "appID": app["bundleIdentifier"]})
     source = {
         "name": spec.get("name", "Źródło aplikacji"),
         "identifier": spec.get("identifier", "pl.juliankaluga.source"),
@@ -374,7 +415,7 @@ def write_altstore(config, github, output, base_url, local_roots):
         "website": spec.get("website", base_url + "/"),
         "tintColor": spec.get("tintColor", "3B82F6"),
         "apps": apps,
-        "news": [],
+        "news": sorted(news, key=lambda item: item["date"], reverse=True),
     }
     if spec.get("icon"):
         source["iconURL"] = copy_asset_file(spec["icon"], output, base_url)
@@ -385,6 +426,7 @@ def write_altstore(config, github, output, base_url, local_roots):
 def populate(config, base_url, output, local_roots):
     rows = {channel: [] for channel in CHANNELS}
     picked = {}
+    described = set()
     github = GitHub()
     timestamp = 0
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -401,6 +443,7 @@ def populate(config, base_url, output, local_roots):
             for rule in project["packages"]:
                 validate_entry(rule)
                 found = False
+                history = [(release.get("name") or release["tag_name"], changes_of(release["body"])) for release in releases if release.get("body")][:6]
                 retained = rule.get("keep_releases", 3)
                 if not isinstance(retained, int) or not 1 <= retained <= 50:
                     raise ValueError("Pole keep_releases musi być liczbą z zakresu 1–50.")
@@ -429,6 +472,10 @@ def populate(config, base_url, output, local_roots):
                         if identity not in picked:
                             picked[identity] = record["SHA256"]
                             rows[channel].append(record)
+                        # Releases come newest first, so the first package of a name describes it.
+                        if (channel, record["Package"]) not in described:
+                            described.add((channel, record["Package"]))
+                            write_depiction(output, channel, record, rule.get("description"), history, base_url)
                         timestamp = max(timestamp, release_time(release))
                 if not found:
                     raise ValueError(f"{repo}: w wydaniu brakuje zasobu zgodnego z {rule['asset']}.")

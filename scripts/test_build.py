@@ -2,12 +2,13 @@ import bz2
 from contextlib import redirect_stdout
 import gzip
 import io
+import json
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
-from build import INDEXES, checksums, parse_control, populate
+from build import INDEXES, changes_of, checksums, parse_control, populate
 
 BASE = "https://example.github.io/cydia-repo"
 
@@ -58,12 +59,22 @@ class BuildTests(unittest.TestCase):
                 fields = parse_control(raw.decode())
                 self.assertEqual(fields["SHA256"], checksums(package, ["sha256"])["sha256"])
                 self.assertEqual((directory / fields["Filename"]).read_bytes(), package.read_bytes())
+                address = fields["Depiction"].removeprefix(f"{BASE}/")
+                self.assertIn("second line", (output / address).read_text())
+                sileo = json.loads((output / fields["SileoDepiction"].removeprefix(f"{BASE}/")).read_text())
+                self.assertEqual([tab["tabname"] for tab in sileo["tabs"]], ["Opis"])
                 release = (directory / "Release").read_text()
                 for name in INDEXES:
                     for algo, digest in checksums(directory / name, ["md5", "sha1", "sha256", "sha512"]).items():
                         self.assertIn(digest, release, algo)
                 for name in (*INDEXES, "Release"):
                     self.assertEqual((directory / name).read_bytes(), (duplicate / channel / name).read_bytes())
+
+    def test_changelog_leaves_out_files_and_addresses(self):
+        body = "Nowości: Dwie gry.\n\nCo się zmieniło:\n- Pierwsza\n- Druga\n\nplik.deb: iOS 9"
+        self.assertEqual(changes_of(body), "Nowości: Dwie gry.\n\nCo się zmieniło:\n- Pierwsza\n- Druga")
+        self.assertEqual(changes_of("Pierwszy akapit\n\nDrugi"), "Pierwszy akapit")
+        self.assertEqual(changes_of(None), "")
 
     def test_payload_cannot_be_mislabelled_rootless(self):
         with tempfile.TemporaryDirectory() as location:
